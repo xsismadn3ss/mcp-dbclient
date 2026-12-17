@@ -40,24 +40,26 @@ async def _list_tool(check: bool = False) -> dict[str, Any]:
         }
         items.append(item)
     if check and connections:
+        from .models import TestResult
+
         async def check_one(conn):
             try:
                 dsn = _decrypt_connection(conn)
             except DbClientError as exc:
-                return conn, {"ok": False, "error": exc.message, "error_kind": exc.kind}
+                return conn, TestResult(ok=False, error=exc.message, error_kind=exc.kind)
             return conn, await get_driver(conn.type).test_connection(dsn)
 
         results = await asyncio.gather(*(check_one(c) for c in connections))
         by_alias = {}
         for conn, res in results:
-            storage.update_last_test(conn.alias, bool(res["ok"]))
+            storage.update_last_test(conn.alias, bool(res.ok))
             by_alias[conn.alias] = res
         for item in items:
             res = by_alias[item["alias"]]
-            item["status"] = "ok" if res["ok"] else "failed"
-            item["latency_ms"] = res.get("latency_ms")
-            if not res["ok"]:
-                item["error"] = res.get("error")
+            item["status"] = "ok" if res.ok else "failed"
+            item["latency_ms"] = res.latency_ms
+            if not res.ok:
+                item["error"] = res.error
     return {"ok": True, "connections": items}
 
 

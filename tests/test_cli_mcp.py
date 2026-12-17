@@ -98,6 +98,25 @@ def test_cli_add_rechaza_alias_duplicado(data_home, monkeypatch):
     assert "Ya existe" in result.output
 
 
+def test_mcp_list_check_true(data_home, monkeypatch):
+    from mcp_dbclient import security as sec
+
+    enc, encrypted = sec.encrypt("redis://user:secret@host:6379/0")
+    get_storage().add("cache check", DbType.REDIS, enc, encrypted=encrypted)
+
+    class FakeDriver:
+        async def test_connection(self, dsn):
+            assert dsn == "redis://user:secret@host:6379/0"
+            return TResult(ok=True, latency_ms=3.0)
+
+    monkeypatch.setattr(mcp_server, "get_driver", lambda t: FakeDriver())
+    out = asyncio.run(mcp_server._list_tool(check=True))
+    item = out["connections"][0]
+    assert item["status"] == "ok" and item["latency_ms"] == 3.0
+    assert "secret" not in str(out)
+    assert get_storage().get("cache check").last_test_ok is True
+
+
 def test_mcp_list_y_opciones(data_home):
     get_storage().add("db beta", DbType.POSTGRES, "enc", encrypted=False)
     out = asyncio.run(mcp_server._list_tool())
