@@ -25,8 +25,48 @@ from .drivers.relational import (
 from .models import DbClientError, DbType, redact
 from .storage import get_storage
 
-app = typer.Typer(help="Configura conexiones y levanta el servidor MCP de bases de datos.", no_args_is_help=True)
+app = typer.Typer(help="Configura conexiones y levanta el servidor MCP de bases de datos.")
 console = Console(stderr=True)  # todo a stderr: stdout queda libre para el transporte MCP
+
+
+def _banner() -> str:
+    try:
+        import pyfiglet
+
+        return pyfiglet.figlet_format("dbclient", font="standard")
+    except Exception:  # noqa: BLE001 - el banner nunca debe romper la ayuda
+        return "dbclient"
+
+
+# Degradado de verdes, una tinta por línea del figlet.
+_BANNER_GRADIENT = ("#4dff88", "#26e673", "#00cc55", "#00b34d", "#009945", "#00803a")
+
+
+def _print_banner() -> None:
+    from rich.text import Text
+
+    text = Text()
+    color_lines = [line for line in _banner().splitlines()]
+    for i, line in enumerate(color_lines):
+        style = f"bold {_BANNER_GRADIENT[min(i, len(_BANNER_GRADIENT) - 1)]}" if line.strip() else ""
+        text.append(line)
+        if i < len(color_lines) - 1:
+            text.append("\n", style=style)
+    Console().print(text)
+
+
+@app.callback(invoke_without_command=True)
+def _root(
+    ctx: typer.Context,
+    show_help: bool = typer.Option(
+        False, "--help", "-h", is_eager=True, help="Show this message and exit."
+    ),
+):
+    """Sin subcomando (o con --help): banner figlet + índice de comandos."""
+    if show_help or ctx.invoked_subcommand is None:
+        _print_banner()
+        typer.echo(ctx.command.get_help(ctx))
+        raise typer.Exit()
 
 
 def _ensure_ready() -> None:

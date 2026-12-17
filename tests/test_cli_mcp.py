@@ -37,6 +37,21 @@ def test_cli_add_list_remove_redis(data_home, monkeypatch):
     assert get_storage().get("db pruebas") is None
 
 
+def test_cli_help_muestra_figlet_antes_del_indice():
+    result = runner.invoke(cli.app, ["--help"])
+    assert result.exit_code == 0, result.output
+    # fragmento distintivo del figlet de "dbclient" (fuente standard de pyfiglet)
+    assert "__| | |__" in result.output
+    assert result.output.index("__| | |__") < result.output.index("Commands")
+    assert "list" in result.output and "mcp" in result.output
+
+
+def test_cli_sin_argumentos_muestra_figlet():
+    result = runner.invoke(cli.app, [])
+    assert result.exit_code == 0, result.output
+    assert "__| | |__" in result.output
+
+
 def test_cli_add_sqlserver_pegando_cadena_ado(data_home, monkeypatch):
     from mcp_dbclient import security as sec
 
