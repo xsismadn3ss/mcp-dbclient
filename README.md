@@ -3,6 +3,8 @@
 [![PyPI](https://img.shields.io/pypi/v/mcp-dbclient?cacheSeconds=3600)](https://pypi.org/project/mcp-dbclient/)
 [![Downloads](https://pepy.tech/badge/mcp-dbclient)](https://pepy.tech/projects/mcp-dbclient)
 
+<!-- mcp-name: io.github.xsismadn3ss/mcp-dbclient -->
+
 Published on **PyPI**: https://pypi.org/project/mcp-dbclient/
 Source code: https://github.com/xsismadn3ss/mcp-dbclient
 
