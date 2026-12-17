@@ -11,10 +11,28 @@ Soporta **PostgreSQL, MySQL, SQL Server, MongoDB y Redis**, en **Windows y Linux
 
 ## Instalación
 
-Requiere Python ≥ 3.11. La forma recomendada es `uv tool install` (o `pipx`):
+**Requisito:** tener [uv](https://docs.astral.sh/uv/getting-started/installation/) instalado
+(es un ejecutable único; también instala y administra Python ≥ 3.11 por ti). Tienes dos formas
+de usar `mcp-dbclient`:
+
+### A) Sin instalar nada: `uvx` bajo demanda (recomendado para MCP)
+
+`uvx` descarga el paquete en un entorno efímero y lo ejecuta sin instalación global — ideal
+para que OpenCode lo lance solo cuando tu sesión lo necesita (ver
+[Configurar el MCP en OpenCode](#configurar-el-mcp-en-opencode)). La primera vez descarga
+desde PyPI; después usa la caché de `uv`. El directorio de datos (conexiones y auditoría) es el
+mismo de siempre, así que tus configuraciones persisten entre sesiones.
+
+Compruébalo en terminal:
 
 ```bash
-uv tool install mcp-dbclient
+uvx mcp-dbclient --help
+```
+
+### B) Instalado como herramienta global
+
+```bash
+uv tool install mcp-dbclient   # deja `dbclient` y `mcp-dbclient` en tu PATH (o usa pipx)
 ```
 
 En modo desarrollo, desde el clon del repo:
@@ -48,9 +66,31 @@ En `add`, para los motores relacionales solo ingresas **host, puerto, usuario, c
 (el programa arma la URL internamente y codifica caracteres especiales). Para MongoDB y Redis
 pegas su cadena de conexión nativa (`mongodb://…`, `redis://…`).
 
-## Conectarlo a OpenCode
+## Configurar el MCP en OpenCode
 
-Agrega el servidor a la configuración de tu arnés. Ejemplo para OpenCode (stdio):
+La forma recomendada es **`uvx`**: no instalas nada globalmente; OpenCode arranca el servidor
+solo mientras la sesión lo necesita, en un entorno efímero creado por `uv` (la primera vez
+descarga el paquete desde PyPI y luego reutiliza la caché; al cerrar la sesión también termina
+el proceso). Solo necesitas tener [uv](https://docs.astral.sh/uv/getting-started/installation/)
+instalado — sigue las instrucciones de esa página para tu sistema operativo.
+
+En tu `opencode.json`:
+
+```json
+{
+  "mcp": {
+    "dbclient": {
+      "type": "local",
+      "command": ["uvx", "mcp-dbclient", "mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+### Alternativa: con la herramienta instalada
+
+Si hiciste la opción B (`uv tool install mcp-dbclient`), puedes apuntar directamente al binario:
 
 ```json
 {
