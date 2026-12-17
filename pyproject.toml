@@ -3,6 +3,8 @@ name = "mcp-dbclient"
 version = "0.1.6"
 description = "Local MCP server + interactive CLI to query PostgreSQL, MySQL, SQL Server, MongoDB and Redis without the agent ever knowing your credentials."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "xsismadn3ss", email = "2477carlos.artiga@gmail.com" }
 ]
