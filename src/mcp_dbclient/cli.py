@@ -42,17 +42,17 @@ def _banner() -> str:
 _BANNER_GRADIENT = ("#4dff88", "#26e673", "#00cc55", "#00b34d", "#009945", "#00803a")
 
 
-def _print_banner() -> None:
+def _print_banner(file=None) -> None:
     from rich.text import Text
 
     text = Text()
-    color_lines = [line for line in _banner().splitlines()]
+    color_lines = _banner().splitlines()
     for i, line in enumerate(color_lines):
         style = f"bold {_BANNER_GRADIENT[min(i, len(_BANNER_GRADIENT) - 1)]}" if line.strip() else ""
-        text.append(line)
+        text.append(line, style=style)
         if i < len(color_lines) - 1:
-            text.append("\n", style=style)
-    Console().print(text)
+            text.append("\n")
+    Console(file=file, force_terminal=file is not None).print(text)
 
 
 @app.callback(invoke_without_command=True)

@@ -46,6 +46,19 @@ def test_cli_help_muestra_figlet_antes_del_indice():
     assert "list" in result.output and "mcp" in result.output
 
 
+def test_banner_figlet_es_verde():
+    import io
+
+    buf = io.StringIO()
+    cli._print_banner(file=buf)
+    output = buf.getvalue()
+    assert "__| | |__" in output
+    # ANSI presente y verde: truecolor (38;2;…) en terminales modernas o
+    # degradado por Rich a ANSI-16 (92 = verde brillante, 32 = verde) en legacy.
+    assert "\x1b[" in output
+    assert any(code in output for code in ("38;2;77;255;136", "38;2;0;204;85", "\x1b[1;92m", "\x1b[1;32m"))
+
+
 def test_cli_sin_argumentos_muestra_figlet():
     result = runner.invoke(cli.app, [])
     assert result.exit_code == 0, result.output
