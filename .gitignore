@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Datos locales de la herramienta (nunca commitear credenciales)
+.local/
+connections.db
+audit.jsonl
+*.db
+__pycache__/
+.pytest_cache/
