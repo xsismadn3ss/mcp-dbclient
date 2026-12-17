@@ -38,21 +38,35 @@ def _banner() -> str:
         return "dbclient"
 
 
-# Degradado de verdes, una tinta por línea del figlet.
-_BANNER_GRADIENT = ("#4dff88", "#26e673", "#00cc55", "#00b34d", "#009945", "#00803a")
+# Degradado de verdes (colorama), una tinta por línea del figlet.
+def _green_gradient():
+    from colorama import Fore
+
+    return (Fore.LIGHTGREEN_EX, Fore.GREEN, Fore.LIGHTGREEN_EX, Fore.GREEN, Fore.GREEN, Fore.GREEN)
+
+
+def _colored_banner() -> str:
+    """Figlet -> string interpolado línea por línea con códigos de colorama."""
+    from colorama import Style, init
+
+    init()  # en Windows habilita el procesamiento VT de ANSI; en pipes quita el color solo
+    gradient = _green_gradient()
+    colored_lines = []
+    for i, line in enumerate(_banner().splitlines()):
+        if line.strip():
+            color = gradient[min(i, len(gradient) - 1)]
+            colored_lines.append(f"{Style.BRIGHT}{color}{line}{Style.RESET_ALL}")
+        else:
+            colored_lines.append(line)
+    return "\n".join(colored_lines)
 
 
 def _print_banner(file=None) -> None:
-    from rich.text import Text
-
-    text = Text()
-    color_lines = _banner().splitlines()
-    for i, line in enumerate(color_lines):
-        style = f"bold {_BANNER_GRADIENT[min(i, len(_BANNER_GRADIENT) - 1)]}" if line.strip() else ""
-        text.append(line, style=style)
-        if i < len(color_lines) - 1:
-            text.append("\n")
-    Console(file=file, force_terminal=file is not None).print(text)
+    text = _colored_banner()
+    if file is None:
+        typer.echo(text)
+    else:
+        print(text, file=file)
 
 
 @app.callback(invoke_without_command=True)

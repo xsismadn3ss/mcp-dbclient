@@ -11,6 +11,7 @@ dependencies = [
     "typer>=0.12",
     "rich>=13.0",
     "pyfiglet>=1.0",
+    "colorama>=0.4.6",
     "mcp>=1.2,<2",
     "sqlalchemy>=2.0",
     "psycopg[binary]>=3.1",

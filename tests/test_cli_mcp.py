@@ -53,10 +53,9 @@ def test_banner_figlet_es_verde():
     cli._print_banner(file=buf)
     output = buf.getvalue()
     assert "__| | |__" in output
-    # ANSI presente y verde: truecolor (38;2;…) en terminales modernas o
-    # degradado por Rich a ANSI-16 (92 = verde brillante, 32 = verde) en legacy.
-    assert "\x1b[" in output
-    assert any(code in output for code in ("38;2;77;255;136", "38;2;0;204;85", "\x1b[1;92m", "\x1b[1;32m"))
+    # colorama: \x1b[1m = Style.BRIGHT, \x1b[92m = Fore.LIGHTGREEN_EX, \x1b[32m = Fore.GREEN
+    assert "\x1b[1m\x1b[92m" in output or "\x1b[1m\x1b[32m" in output
+    assert "\x1b[0m" in output  # Style.RESET_ALL al final de cada línea
 
 
 def test_cli_sin_argumentos_muestra_figlet():

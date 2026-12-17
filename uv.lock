@@ -493,6 +493,7 @@ name = "mcp-dbclient"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "colorama" },
     { name = "cryptography" },
     { name = "keyring" },
     { name = "mcp" },
@@ -515,6 +516,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "colorama", specifier = ">=0.4.6" },
     { name = "cryptography", specifier = ">=42.0" },
     { name = "keyring", specifier = ">=24.0" },
     { name = "mcp", specifier = ">=1.2,<2" },
