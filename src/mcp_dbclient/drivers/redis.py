@@ -1,4 +1,4 @@
-"""Driver Redis (redis.asyncio oficial). Un comando por llamada."""
+"""Redis driver (official redis.asyncio). One command per call."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ TIMEOUT = 10
 def parse_command(text: str) -> list[str]:
     parts = shlex.split(text.strip())
     if not parts:
-        raise DbClientError("El comando está vacío.", kind="validation")
+        raise DbClientError("Command is empty.", kind="validation")
     return parts
 
 

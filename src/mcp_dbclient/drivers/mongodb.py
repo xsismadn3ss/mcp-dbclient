@@ -1,4 +1,4 @@
-"""Driver MongoDB (pymongo async oficial). Query = JSON estructurado en texto."""
+"""MongoDB driver (official async pymongo). Query = structured JSON as text."""
 
 from __future__ import annotations
 
@@ -24,19 +24,19 @@ def parse_query(text: str) -> dict[str, Any]:
         spec = json.loads(text)
     except json.JSONDecodeError as exc:
         raise DbClientError(
-            "La consulta Mongo debe ser JSON válido, p. ej. "
+            "The Mongo query must be valid JSON, e.g. "
             '{"collection":"users","operation":"find","filter":{}}.',
             kind="validation",
         ) from exc
     if not isinstance(spec, dict):
-        raise DbClientError("La consulta Mongo debe ser un objeto JSON.", kind="validation")
+        raise DbClientError("The Mongo query must be a JSON object.", kind="validation")
     collection = spec.get("collection")
     operation = spec.get("operation")
     if not isinstance(collection, str) or not collection:
-        raise DbClientError('Falta "collection" (nombre de la colección).', kind="validation")
+        raise DbClientError('Missing "collection" (collection name).', kind="validation")
     if operation not in OPERATIONS:
         raise DbClientError(
-            f'Operación no soportada: {operation!r}. Usa una de: {", ".join(sorted(OPERATIONS))}.',
+            f'Unsupported operation: {operation!r}. Use one of: {", ".join(sorted(OPERATIONS))}.',
             kind="validation",
         )
     return spec
@@ -79,8 +79,8 @@ class MongoDriver:
             db = client.get_default_database()
             if db is None:
                 raise DbClientError(
-                    "La DSN de Mongo debe incluir el nombre de la base de datos "
-                    "(mongodb://host:27017/nombre_db).",
+                    "The Mongo DSN must include the database name "
+                    "(mongodb://host:27017/db_name).",
                     kind="validation",
                 )
             coll = db[spec["collection"]]
@@ -102,7 +102,7 @@ class MongoDriver:
             if operation == "aggregate":
                 pipeline = spec.get("pipeline")
                 if not isinstance(pipeline, list):
-                    raise DbClientError('"aggregate" requiere "pipeline": [...].', kind="validation")
+                    raise DbClientError('"aggregate" requires "pipeline": [...].', kind="validation")
                 cursor = coll.aggregate(pipeline)
                 if inspect.isawaitable(cursor):
                     cursor = await cursor
@@ -112,13 +112,13 @@ class MongoDriver:
             if operation == "insertOne":
                 document = spec.get("document")
                 if not isinstance(document, dict):
-                    raise DbClientError('"insertOne" requiere "document": {...}.', kind="validation")
+                    raise DbClientError('"insertOne" requires "document": {...}.', kind="validation")
                 res = await coll.insert_one(document)
                 return QueryResult(value={"inserted_id": normalize(res.inserted_id)}, rowcount=1)
             if operation == "insertMany":
                 documents = spec.get("documents")
                 if not isinstance(documents, list) or not documents:
-                    raise DbClientError('"insertMany" requiere "documents": [{...}, ...].', kind="validation")
+                    raise DbClientError('"insertMany" requires "documents": [{...}, ...].', kind="validation")
                 res = await coll.insert_many(documents)
                 return QueryResult(
                     value={"inserted_ids": [normalize(i) for i in res.inserted_ids]},
@@ -127,7 +127,7 @@ class MongoDriver:
             if operation in ("updateOne", "updateMany"):
                 update = spec.get("update")
                 if not isinstance(update, dict):
-                    raise DbClientError(f'"{operation}" requiere "update": {{"$set": {{...}}}}.', kind="validation")
+                    raise DbClientError(f'"{operation}" requires "update": {{"$set": {{...}}}}.', kind="validation")
                 method = coll.update_one if operation == "updateOne" else coll.update_many
                 res = await method(filter_, update)
                 return QueryResult(

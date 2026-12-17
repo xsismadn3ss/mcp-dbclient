@@ -15,14 +15,14 @@ from mcp_dbclient.models import DbClientError, DbType, normalize
 from mcp_dbclient.models import TestResult as TResult
 
 
-def test_build_url_codifica_password_especial():
+def test_build_url_encodes_special_password():
     url = build_url(DbType.POSTGRES, "localhost", 5432, "user", "p@ss:w/rd#1", "mi_db")
     from sqlalchemy.engine import URL
 
     assert url.password == "p@ss:w/rd#1"
     assert url.drivername == "postgresql+psycopg"
     assert "***" not in url.render_as_string(hide_password=False)
-    # el roundtrip parsea el password tal cual
+    # the roundtrip parses the password as-is
     parsed = URL.create("postgresql+psycopg", "user", "p@ss:w/rd#1", "localhost", 5432, "mi_db")
     assert parsed.password == "p@ss:w/rd#1"
 
@@ -34,7 +34,7 @@ def test_parse_extra_params():
         parse_extra_params("sin-valor")
 
 
-def test_sentencia_unica():
+def test_single_statement():
     assert validate_single_statement("SELECT 1;") == "SELECT 1"
     assert validate_single_statement("SELECT 1") == "SELECT 1"
     with pytest.raises(DbClientError):
@@ -91,13 +91,13 @@ def test_ado_net_sqlserver():
     assert url.host == "db.local" and url.port == 1433
     assert url.database == "MiBase-Test" and url.username == "sa"
     assert url.password == "FakePass123!"
-    assert url.query["TrustServerCertificate"] == "yes"  # True de ADO.NET -> yes de ODBC
+    assert url.query["TrustServerCertificate"] == "yes"  # ADO.NET True -> ODBC yes
 
-    # password entrecomillado con ';' dentro + alias alternos
+    # quoted password with ';' inside + alternate aliases
     url2 = build_url_from_ado_net('Data Source=h;Initial Catalog=db;UID=u;PWD="p;ss";Encrypt=True')
     assert url2.password == "p;ss" and url2.query["Encrypt"] == "yes"
 
-    # SSPI no exige usuario/clave
+    # SSPI needs no user/password
     url3 = build_url_from_ado_net("Server=h;Database=db;Integrated Security=SSPI;")
     assert url3.query["Trusted_Connection"] == "yes" and not url3.username
 
@@ -107,7 +107,7 @@ def test_ado_net_sqlserver():
         build_url_from_ado_net("Server=h\\INSTANCIA;Database=db;User Id=u;Password=p;")
 
 
-def test_odbc_bool_normalizado_en_build_url():
+def test_odbc_bool_normalized_in_build_url():
     url = build_url(DbType.SQLSERVER, "h", 1433, "u", "p", "db",
                     {"TrustServerCertificate": "True", "Encrypt": "false"})
     assert url.query["TrustServerCertificate"] == "yes"
@@ -124,7 +124,7 @@ class _FakeDriver:
         return self.results.pop(0)
 
 
-def test_retry_solo_red():
+def test_retry_only_on_network():
     net = TResult(ok=False, error="timeout", error_kind="network")
     ok = TResult(ok=True)
     driver = _FakeDriver([net, net, ok])

@@ -1,9 +1,9 @@
-"""Cifrado en reposo de las connection strings.
+"""At-rest encryption of connection strings.
 
-Cadena de resolución de la llave maestra:
-1. OS keyring (Credential Manager en Windows / Secret Service en Linux).
-2. Variable de entorno DBCLIENT_MASTER_KEY (clave Fernet válida).
-3. Modo degradado: texto plano, SOLO con advertencia explícita al usuario.
+Master-key resolution chain:
+1. OS keyring (Credential Manager on Windows / Secret Service on Linux).
+2. DBCLIENT_MASTER_KEY environment variable (valid Fernet key).
+3. Degraded mode: plaintext, ONLY with an explicit warning to the user.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def _keyring_set(value: str) -> None:
 
 @lru_cache(maxsize=1)
 def master_key() -> tuple[bytes | None, str]:
-    """(clave Fernet o None, modo). Se cachea por proceso."""
+    """(Fernet key or None, mode). Cached per process."""
     env_key = os.environ.get(ENV_KEY)
     if env_key:
         try:
@@ -46,7 +46,7 @@ def master_key() -> tuple[bytes | None, str]:
             Fernet(key)  # valida formato
             return key, MODE_ENV
         except Exception:
-            pass  # env inválida: seguimos la cadena
+            pass  # invalid env key: continue down the chain
     try:
         stored = _keyring_get()
         if stored:
@@ -69,7 +69,7 @@ def is_degraded() -> bool:
 
 
 def encrypt(plaintext: str) -> tuple[str, bool]:
-    """Devuelve (texto_a_guardar, cifrado?)."""
+    """Return (text_to_store, encrypted?)."""
     key, _ = master_key()
     if key is None:
         return plaintext, False
@@ -82,16 +82,16 @@ def decrypt(stored: str, encrypted: bool) -> str:
     key, _mode = master_key()
     if key is None:
         raise DbClientError(
-            "La conexión está cifrada pero no hay llave maestra disponible "
-            "(keyring no accesible y DBCLIENT_MASTER_KEY no definida). "
-            "Vuelve a dar de alta la conexión con `dbclient add`.",
+            "The connection is encrypted but no master key is available "
+            "(keyring unreachable and DBCLIENT_MASTER_KEY not set). "
+            "Re-create the connection with `dbclient add`.",
             kind="auth",
         )
     try:
         return Fernet(key).decrypt(stored.encode()).decode()
     except InvalidToken as exc:
         raise DbClientError(
-            "No se pudo descifrar la conexión: la llave maestra no corresponde "
-            "(¿se restauró la DB desde otra máquina?). Vuelve a darla de alta con `dbclient add`.",
+            "Could not decrypt the connection: the master key does not match "
+            "(was the DB restored from another machine?). Re-create it with `dbclient add`.",
             kind="auth",
         ) from exc

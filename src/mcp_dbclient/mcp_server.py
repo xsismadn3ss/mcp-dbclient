@@ -1,7 +1,7 @@
-"""Servidor MCP (FastMCP): tools list / query_options / query / test_conn.
+"""MCP server (FastMCP): list / query_options / query / test_conn tools.
 
-El agente solo ve alias, tipo y estado. Nunca credenciales, hosts ni DSN.
-La lógica vive en funciones internas (_*-tool) para poder testearlas sin transporte.
+The agent only ever sees alias, type and status. Never credentials, hosts or DSNs.
+Logic lives in internal functions (_*-tool) so it can be tested without a transport.
 """
 
 from __future__ import annotations
@@ -69,33 +69,33 @@ def _query_options_tool() -> dict[str, Any]:
         "options": [
             {
                 "type": "postgres|mysql|sqlserver",
-                "format": "SQL en texto plano, UNA sola sentencia por llamada (sin ';' intermedios). "
-                          "Lectura y escritura permitidas. Timeout 30s aprox, max_rows por defecto 100.",
+                "format": "Plain-text SQL, ONE statement per call (no intermediate ';'). "
+                          "Read and write allowed. ~30s timeout, max_rows defaults to 100.",
                 "examples": [
-                    "SELECT id, nombre FROM usuarios WHERE activo = 1",
-                    "UPDATE usuarios SET nombre = 'Ana' WHERE id = 7",
+                    "SELECT id, name FROM users WHERE active = 1",
+                    "UPDATE users SET name = 'Ana' WHERE id = 7",
                 ],
             },
             {
                 "type": "redis",
-                "format": "Un comando Redis por llamada, en texto plano. Lectura y escritura.",
-                "examples": ["GET usuario:1", "SET usuario:2 '{\"nombre\":\"Ana\"}'", "SCAN 0 MATCH usuario:*"],
+                "format": "One Redis command per call, plain text. Read and write allowed.",
+                "examples": ["GET user:1", "SET user:2 '{\"name\":\"Ana\"}'", "SCAN 0 MATCH user:*"],
             },
             {
                 "type": "mongodb",
-                "format": "Objeto JSON como texto con collection, operation y parámetros según la operación. "
-                          "Operaciones: find, count, aggregate, insertOne, insertMany, updateOne, updateMany, "
-                          "deleteOne, deleteMany. La DSN configurada ya trae la base de datos.",
+                "format": "JSON object as text with collection, operation and per-operation parameters. "
+                          "Operations: find, count, aggregate, insertOne, insertMany, updateOne, updateMany, "
+                          "deleteOne, deleteMany. The configured DSN already includes the database.",
                 "examples": [
-                    '{"collection":"usuarios","operation":"find","filter":{"activo":true},"limit":50}',
-                    '{"collection":"usuarios","operation":"count","filter":{}}',
-                    '{"collection":"usuarios","operation":"insertOne","document":{"nombre":"Ana"}}',
+                    '{"collection":"users","operation":"find","filter":{"active":true},"limit":50}',
+                    '{"collection":"users","operation":"count","filter":{}}',
+                    '{"collection":"users","operation":"insertOne","document":{"name":"Ana"}}',
                 ],
             },
         ],
         "notes": [
-            "Usa siempre el alias exacto de la conexión (ver tool `list`); las credenciales las pone el servidor.",
-            "Las respuestas vienen truncadas si superan max_rows (revisa el campo `truncated`).",
+            "Always use the exact connection alias (see the `list` tool); the server supplies the credentials.",
+            "Responses are truncated when they exceed max_rows (check the `truncated` field).",
         ],
     }
 
@@ -104,8 +104,8 @@ async def _query_tool(alias: str, text_query: str, max_rows: int = 100) -> dict[
     storage = get_storage()
     conn = storage.get(alias)
     if conn is None:
-        return {"ok": False, "error": f"No existe una conexión con alias '{alias}'.",
-                "error_kind": "validation", "hint": "Usa el tool `list` para ver los alias disponibles."}
+        return {"ok": False, "error": f"No connection with alias '{alias}' exists.",
+                "error_kind": "validation", "hint": "Use the `list` tool to see available aliases."}
     max_rows = max(1, min(int(max_rows or 100), MAX_ROWS_HARD_LIMIT))
     operation = first_word(text_query) or (
         "JSON" if conn.type is DbType.MONGODB else "QUERY"
@@ -138,8 +138,8 @@ async def _test_conn_tool(alias: str) -> dict[str, Any]:
     storage = get_storage()
     conn = storage.get(alias)
     if conn is None:
-        return {"ok": False, "error": f"No existe una conexión con alias '{alias}'.",
-                "error_kind": "validation", "hint": "Usa el tool `list` para ver los alias disponibles."}
+        return {"ok": False, "error": f"No connection with alias '{alias}' exists.",
+                "error_kind": "validation", "hint": "Use the `list` tool to see available aliases."}
     try:
         dsn = _decrypt_connection(conn)
     except DbClientError as exc:
@@ -154,45 +154,45 @@ async def _test_conn_tool(alias: str) -> dict[str, Any]:
 
 @mcp.tool()
 async def list(check: bool = False) -> dict[str, Any]:
-    """Listar conexiones configuradas (alias, tipo y estado). check=true pingea en vivo."""
+    """List configured connections (alias, type and status). check=true pings live."""
     return await _list_tool(check=check)
 
 
 @mcp.tool()
 async def query_options() -> dict[str, Any]:
-    """Mostrar los formatos de consulta aceptados por cada tipo de base de datos."""
+    """Show the query formats accepted by each database type."""
     return _query_options_tool()
 
 
 @mcp.tool()
 async def query(alias: str, text_query: str, max_rows: int = 100) -> dict[str, Any]:
-    """Ejecutar una consulta (lectura o escritura) en la conexión indicada por su alias.
+    """Run a query (read or write) on the connection given by its alias.
 
-    El tipo de base lo resuelve el servidor desde el alias; las credenciales
-    nunca pasan por el agente. Formato según el tipo: ver `query_options`.
+    The server resolves the database type from the alias; credentials
+    never pass through the agent. Format by type: see `query_options`.
     """
     return await _query_tool(alias, text_query, max_rows=max_rows)
 
 
 @mcp.tool()
 async def test_conn(alias: str) -> dict[str, Any]:
-    """Validar la conexión indicada por alias y devolver su estado."""
+    """Validate the connection given by alias and return its status."""
     return await _test_conn_tool(alias)
 
 
 def run_server(transport: str = "stdio", host: str = "127.0.0.1", port: int = 8000) -> None:
     from . import config
 
-    print(f"[mcp-dbclient] datos: {config.data_dir()}", file=sys.stderr)
+    print(f"[mcp-dbclient] data: {config.data_dir()}", file=sys.stderr)
     if security.is_degraded():
-        print("[mcp-dbclient] ADVERTENCIA: modo degradado, las credenciales se guardan "
-              "SIN cifrar (keyring no disponible).", file=sys.stderr)
+        print("[mcp-dbclient] WARNING: degraded mode, credentials are stored "
+              "UNENCRYPTED (keyring unavailable).", file=sys.stderr)
     if transport == "http":
-        print(f"[mcp-dbclient] escuchando en http://{host}:{port} (streamable-http, "
-              "sin autenticación: úsalo solo en local)", file=sys.stderr)
+        print(f"[mcp-dbclient] listening on http://{host}:{port} (streamable-http, "
+              "no authentication: use locally only)", file=sys.stderr)
         mcp.settings.host = host
         mcp.settings.port = port
         mcp.run(transport="streamable-http")
     else:
-        print("[mcp-dbclient] transporte stdio listo", file=sys.stderr)
+        print("[mcp-dbclient] stdio transport ready", file=sys.stderr)
         mcp.run(transport="stdio")

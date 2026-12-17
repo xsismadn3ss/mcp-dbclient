@@ -1,4 +1,4 @@
-"""Modelos compartidos: tipos de motor, conexión, errores y normalización."""
+"""Shared models: engine types, connections, errors and normalization."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class DbType(StrEnum):
 
     @property
     def dialect_driver(self) -> str | None:
-        """Drivername de SQLAlchemy para los relacionales (invisible al usuario)."""
+        """SQLAlchemy drivername for relational engines (invisible to the user)."""
         return {
             DbType.POSTGRES: "postgresql+psycopg",
             DbType.MYSQL: "mysql+pymysql",
@@ -54,7 +54,7 @@ class DbType(StrEnum):
 class Connection:
     alias: str
     type: DbType
-    conn_enc: str  # DSN/URL tal como está guardada (cifrada o, en modo degradado, en claro)
+    conn_enc: str  # DSN/URL as stored (encrypted, or plaintext in degraded mode)
     encrypted: bool = True
     created_at: str = ""
     updated_at: str = ""
@@ -63,9 +63,9 @@ class Connection:
 
 
 class DbClientError(Exception):
-    """Error clasificado: kind ∈ network|auth|validation|query|unknown.
+    """Classified error: kind ∈ network|auth|validation|query|unknown.
 
-    Solo los de kind 'network' son reintentables en el flujo de `add`.
+    Only kind='network' errors are retryable in the `add` flow.
     """
 
     def __init__(self, message: str, kind: str = "unknown"):
@@ -83,11 +83,11 @@ class DbClientError(Exception):
 
 def hint_for(kind: str) -> str:
     return {
-        "network": "Revisa host/puerto, que el servidor esté arriba, VPN/firewall y timeouts.",
-        "auth": "Revisa usuario/contraseña y permisos del usuario en ese servidor.",
-        "validation": "Revisa el formato de la consulta según query_options.",
-        "query": "La consulta fue rechazada por el servidor; revisa sintaxis y objetos (tablas/colecciones/claves).",
-    }.get(kind, "Revisa la configuración de la conexión con `dbclient list --test`.")
+        "network": "Check host/port, that the server is up, VPN/firewall and timeouts.",
+        "auth": "Check the username/password and that user's permissions on that server.",
+        "validation": "Check the query format against query_options.",
+        "query": "The server rejected the query; check syntax and objects (tables/collections/keys).",
+    }.get(kind, "Check the connection configuration with `dbclient list --test`.")
 
 
 _NETWORK_MARKERS = (
@@ -120,7 +120,7 @@ _URI_PASS_RE = re.compile(r"(://[^:/@\s]+:)[^@/\s]+@")
 
 
 def redact(text: str, secret: str | None = None) -> str:
-    """Quita secretos de un texto (errores/logs) antes de mostrarlo/guardarlo."""
+    """Strip secrets from a text (errors/logs) before showing or storing it."""
     if secret:
         text = text.replace(secret, "***")
     text = _URI_PASS_RE.sub(r"\1***@", text)
@@ -129,7 +129,7 @@ def redact(text: str, secret: str | None = None) -> str:
 
 
 def normalize(value: Any) -> Any:
-    """Convierte valores de drivers a tipos serializables en JSON."""
+    """Convert driver values to JSON-serializable types."""
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     if isinstance(value, Decimal):
@@ -148,7 +148,7 @@ def normalize(value: Any) -> Any:
         return {str(k): normalize(v) for k, v in value.items()}
     if isinstance(value, (list, tuple, set)):
         return [normalize(v) for v in value]
-    # ObjectId de pymongo y similares: por nombre de clase, sin importar el driver.
+    # pymongo ObjectId and similar: by class name, without importing the driver.
     if type(value).__name__ == "ObjectId":
         return str(value)
     return str(value)

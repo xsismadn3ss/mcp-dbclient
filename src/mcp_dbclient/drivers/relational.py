@@ -1,7 +1,7 @@
-"""Driver relacional genérico (PostgreSQL/MySQL/SQL Server) vía SQLAlchemy.
+"""Generic relational driver (PostgreSQL/MySQL/SQL Server) via SQLAlchemy.
 
-Sync por diseño (los dialectos async, p. ej. aioodbc, son los menos maduros);
-el llamador async lo ejecuta con asyncio.to_thread.
+Sync by design (async dialects, e.g. aioodbc, are the least mature);
+the async caller runs it with asyncio.to_thread.
 """
 
 from __future__ import annotations
@@ -19,23 +19,23 @@ from .base import sanitize_error, timed_test
 CONNECT_TIMEOUT = 10
 
 
-# ---------------------------------------------------------------- URL por componentes
+# ---------------------------------------------------------------- URL from components
 
 def parse_extra_params(raw: str) -> dict[str, str]:
-    """'TrustServerCertificate=yes;timeout=30' -> dict. Vacío -> {}."""
+    """'TrustServerCertificate=yes;timeout=30' -> dict. Empty -> {}."""
     out: dict[str, str] = {}
     for part in (raw or "").replace(",", ";").split(";"):
         part = part.strip()
         if not part:
             continue
         if "=" not in part:
-            raise DbClientError(f"Parámetro extra inválido: '{part}' (formato clave=valor).", kind="validation")
+            raise DbClientError(f"Invalid extra parameter: '{part}' (key=value format).", kind="validation")
         key, value = part.split("=", 1)
         out[key.strip()] = value.strip()
     return out
 
 
-# Claves ODBC cuyos booleanos el driver SOLO acepta como yes/no (no True/False de ADO.NET).
+# ODBC keys whose booleans the driver ONLY accepts as yes/no (not ADO.NET True/False).
 _ODBC_BOOL_KEYS = {"trustservercertificate", "encrypt", "trusted_connection", "mars_connection"}
 
 
@@ -73,7 +73,7 @@ def build_url(db_type: DbType, host: str, port: int, username: str, password: st
 
 
 def _split_ado_segments(text: str) -> list[str]:
-    """Parte por ';' respetando valores entrecomillados (\"...\" o '...', con escape doblando la comilla)."""
+    """Split on ';' while respecting quoted values (\"...\" or '...', quote doubled to escape)."""
     segments: list[str] = []
     current: list[str] = []
     quote: str | None = None
@@ -83,7 +83,7 @@ def _split_ado_segments(text: str) -> list[str]:
         if quote:
             current.append(ch)
             if ch == quote:
-                if i + 1 < len(text) and text[i + 1] == quote:  # comilla escapada
+                if i + 1 < len(text) and text[i + 1] == quote:  # escaped quote
                     current.append(text[i + 1])
                     i += 1
                 else:
@@ -125,9 +125,9 @@ _ADO_ALIASES = {
 
 
 def build_url_from_ado_net(text: str) -> URL:
-    """Convierte una cadena ADO.NET de SQL Server a URL de SQLAlchemy.
+    """Convert a SQL Server ADO.NET connection string to a SQLAlchemy URL.
 
-    Acepta p. ej.: Server=host,1433;Database=db;User Id=sa;Password=...;TrustServerCertificate=True;
+    Accepts e.g.: Server=host,1433;Database=db;User Id=sa;Password=...;TrustServerCertificate=True;
     """
     fields: dict[str, str] = {}
     extra: dict[str, str] = {}
@@ -158,14 +158,14 @@ def build_url_from_ado_net(text: str) -> URL:
             missing.append("Password")
     if missing:
         raise DbClientError(
-            f"Cadena de conexión incompleta: falta {', '.join(missing)}. "
-            "Formato esperado: Server=host,puerto;Database=nombre;User Id=usuario;Password=contraseña;",
+            f"Incomplete connection string: missing {', '.join(missing)}. "
+            "Expected format: Server=host,port;Database=name;User Id=user;Password=password;",
             kind="validation",
         )
     if "\\" in server:
         raise DbClientError(
-            "El servidor indica una instancia con nombre (host\\INSTANCIA). "
-            "Usa el alta por componentes con host y puerto explícitos (host,puerto).",
+            "The server names an instance (host\\INSTANCE). "
+            "Use the component-based form with explicit host and port (host,port).",
             kind="validation",
         )
     host, port = server, 1433
@@ -175,7 +175,7 @@ def build_url_from_ado_net(text: str) -> URL:
             port = int(port_part.strip())
             host = host_part.strip()
         except ValueError:
-            raise DbClientError(f"Puerto inválido en Server: '{server}'.", kind="validation") from None
+            raise DbClientError(f"Invalid port in Server: '{server}'.", kind="validation") from None
     return build_url(
         DbType.SQLSERVER, host, port,
         fields.get("username", ""), fields.get("password", ""),
@@ -184,7 +184,7 @@ def build_url_from_ado_net(text: str) -> URL:
 
 
 def recommend_sqlserver_driver() -> str | None:
-    """El driver ODBC de SQL Server más nuevo instalado en esta máquina (Win/Linux)."""
+    """The newest SQL Server ODBC driver installed on this machine (Win/Linux)."""
     try:
         import pyodbc
 
@@ -203,33 +203,33 @@ def recommend_sqlserver_driver() -> str | None:
 
 def sqlserver_driver_help() -> str:
     if platform.system() == "Windows":
-        return ("No se encontró el controlador ODBC de SQL Server. Instala el "
-                "'Microsoft ODBC Driver 18 for SQL Server' (búscalo como descarga "
-                "oficial de Microsoft) y vuelve a intentarlo.")
-    return ("No se encontró el controlador ODBC de SQL Server. En Linux instala: "
-            "sudo apt install unixodbc msodbcsql18 (paquete de Microsoft; "
-            "puede requerir agregar el repo de Microsoft). Luego verifica con "
-            "`odbcinst -q -d` y vuelve a intentarlo.")
+        return ("The SQL Server ODBC driver was not found. Install the "
+                "'Microsoft ODBC Driver 18 for SQL Server' (official Microsoft "
+                "download) and try again.")
+    return ("The SQL Server ODBC driver was not found. On Linux install: "
+            "sudo apt install unixodbc msodbcsql18 (Microsoft package; "
+            "you may need to add the Microsoft repo). Then verify with "
+            "`odbcinst -q -d` and try again.")
 
 
-# ---------------------------------------------------------------- ejecución
+# ---------------------------------------------------------------- execution
 
 def validate_single_statement(sql: str) -> str:
     stripped = sql.strip()
     if not stripped:
-        raise DbClientError("La consulta está vacía.", kind="validation")
+        raise DbClientError("Query is empty.", kind="validation")
     body = stripped[:-1] if stripped.endswith(";") else stripped
     if ";" in body:
         raise DbClientError(
-            "Solo se permite una sentencia por llamada (sin ';' intermedios). "
-            "Ejecuta las sentencias por separado.",
+            "Only one statement per call is allowed (no intermediate ';'). "
+            "Run statements separately.",
             kind="validation",
         )
     return body
 
 
 def _connect_args_for(dsn: str) -> dict:
-    """connect_args difieren por DBAPI: psycopg/pymysql usan connect_timeout; pyodbc usa timeout."""
+    """connect_args differ per DBAPI: psycopg/pymysql use connect_timeout; pyodbc uses timeout."""
     from sqlalchemy.engine import make_url
 
     try:
@@ -260,7 +260,7 @@ def _execute_sync(dsn: str, sql: str, max_rows: int) -> QueryResult:
     sql = validate_single_statement(sql)
     engine = _engine_for(dsn)
     try:
-        with engine.begin() as conn:  # begin() hace commit en escrituras
+        with engine.begin() as conn:  # begin() commits writes
             result = conn.execute(text(sql))
             if result.returns_rows:
                 columns = list(result.keys())

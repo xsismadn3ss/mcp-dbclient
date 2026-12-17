@@ -1,4 +1,4 @@
-"""Integración real contra docker-compose.yml. Opt-in:
+"""Real integration against docker-compose.yml. Opt-in:
 
     docker compose up -d
     $env:DBCLIENT_DOCKER_TESTS="1"; uv run pytest tests/test_integration_docker.py -q
@@ -12,7 +12,7 @@ import pytest
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("DBCLIENT_DOCKER_TESTS") != "1",
-    reason="Integración Docker desactivada (DBCLIENT_DOCKER_TESTS!=1)",
+    reason="Docker integration disabled (DBCLIENT_DOCKER_TESTS!=1)",
 )
 
 
@@ -44,7 +44,7 @@ def seeded(data_home):
     _seed(st, security, "mongo it", DbType.MONGODB,
           "mongodb://testuser:testpass@127.0.0.1:17017/testdb?authSource=admin")
 
-    # espera a que cada contenedor acepte conexiones (arranque en frío)
+    # wait until every container accepts connections (cold start)
     import time
 
     from mcp_dbclient import mcp_server
@@ -55,7 +55,7 @@ def seeded(data_home):
             res = asyncio.run(mcp_server._test_conn_tool(alias))
             if res["ok"]:
                 break
-            assert time.time() < deadline, f"{alias} nunca estuvo listo: {res}"
+            assert time.time() < deadline, f"{alias} never became ready: {res}"
             time.sleep(3)
     return st
 
@@ -68,7 +68,7 @@ def _q(alias, text):
     return result
 
 
-def test_postgres_lectura_escritura(seeded):
+def test_postgres_read_write(seeded):
     _q("pg it", "CREATE TABLE it_t (id INT, name TEXT)")
     try:
         _q("pg it", "INSERT INTO it_t VALUES (1, 'hola')")
@@ -77,7 +77,7 @@ def test_postgres_lectura_escritura(seeded):
         _q("pg it", "DROP TABLE IF EXISTS it_t")
 
 
-def test_mysql_lectura_escritura(seeded):
+def test_mysql_read_write(seeded):
     _q("mysql it", "CREATE TABLE it_t (id INT, name VARCHAR(50))")
     try:
         _q("mysql it", "INSERT INTO it_t VALUES (1, 'hola')")
@@ -86,7 +86,7 @@ def test_mysql_lectura_escritura(seeded):
         _q("mysql it", "DROP TABLE IF EXISTS it_t")
 
 
-def test_sqlserver_lectura_escritura(seeded):
+def test_sqlserver_read_write(seeded):
     _q("sqlserver it", "CREATE TABLE it_t (id INT, name NVARCHAR(50))")
     try:
         _q("sqlserver it", "INSERT INTO it_t VALUES (1, 'hola')")
@@ -95,7 +95,7 @@ def test_sqlserver_lectura_escritura(seeded):
         _q("sqlserver it", "DROP TABLE IF EXISTS it_t")
 
 
-def test_redis_lectura_escritura(seeded):
+def test_redis_read_write(seeded):
     _q("redis it", "SET it:key hola")
     assert _q("redis it", "GET it:key")["value"] == "hola"
     _q("redis it", "DEL it:key")

@@ -1,4 +1,4 @@
-"""Auditoría local append-only de operaciones (sin resultados ni secretos)."""
+"""Local append-only audit log of operations (no results or secrets)."""
 
 from __future__ import annotations
 
@@ -31,4 +31,4 @@ def record(
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except OSError:
-        pass  # la auditoría nunca debe romper la operación principal
+        pass  # auditing must never break the main operation

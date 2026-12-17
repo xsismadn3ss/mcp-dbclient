@@ -1,4 +1,4 @@
-"""Registro DbType -> driver."""
+"""DbType -> driver registry."""
 
 from __future__ import annotations
 

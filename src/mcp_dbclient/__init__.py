@@ -1,4 +1,4 @@
-"""mcp-dbclient: CLI + servidor MCP de bases de datos sin exponer credenciales."""
+"""mcp-dbclient: database CLI + MCP server that never exposes credentials."""
 
 from .cli import main
 

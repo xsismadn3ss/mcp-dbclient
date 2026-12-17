@@ -1,4 +1,4 @@
-"""Interfaz común de drivers + helper de retry para test de conexión."""
+"""Common driver interface + retry helper for connection tests."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def sanitize_error(exc: BaseException, secret: str | None = None) -> DbClientErr
 
 
 async def timed_test(coro_factory, secret: str | None = None) -> TestResult:
-    """Ejecuta un test y mide latencia; nunca lanza, devuelve TestResult."""
+    """Run a test and measure latency; never raises, returns a TestResult."""
     start = time.perf_counter()
     try:
         await coro_factory()
@@ -34,15 +34,15 @@ async def timed_test(coro_factory, secret: str | None = None) -> TestResult:
 
 
 async def test_with_retry(driver: Driver, dsn: str, attempts: int = 4, base_delay: float = 0.8) -> TestResult:
-    """Reintenta solo ante errores de red/timeout (no ante auth ni validación)."""
+    """Retry only on network/timeout errors (not auth or validation)."""
     result: TestResult | None = None
     for i in range(attempts):
         result = await driver.test_connection(dsn)
         if result.ok or result.error_kind != "network" or i == attempts - 1:
             return result
         delay = base_delay * (2 ** i)
-        print(f"Conexión lenta o inestable; reintentando en {delay:.1f}s "
-              f"(intento {i + 2}/{attempts})...", file=sys.stderr)
+        print(f"Slow or unstable connection; retrying in {delay:.1f}s "
+              f"(attempt {i + 2}/{attempts})...", file=sys.stderr)
         await asyncio.sleep(delay)
     assert result is not None
     return result

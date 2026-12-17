@@ -1,4 +1,4 @@
-"""Repositorio SQLite de conexiones (archivo portable entre Windows y Linux)."""
+"""SQLite connection repository (file portable between Windows and Linux)."""
 
 from __future__ import annotations
 
@@ -82,9 +82,9 @@ class Storage:
     def add(self, alias: str, db_type: DbType, conn_enc: str, encrypted: bool) -> Connection:
         alias = _norm(alias)
         if not alias:
-            raise ValueError("El alias no puede estar vacío.")
+            raise ValueError("Alias cannot be empty.")
         if self.get(alias) is not None:
-            raise ValueError(f"Ya existe una conexión con el alias '{alias}'.")
+            raise ValueError(f"A connection with alias '{alias}' already exists.")
         now = _now()
         with self._connect() as conn:
             conn.execute(
