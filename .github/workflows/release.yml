@@ -18,7 +18,7 @@ jobs:
         run: uv build
       - name: Smoke test the wheel
         run: uv run --isolated --no-project --with dist/*.whl dbclient --help
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
