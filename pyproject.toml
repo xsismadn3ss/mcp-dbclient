@@ -1,7 +1,7 @@
 [project]
 name = "mcp-dbclient"
-version = "0.1.4"
-description = "Servidor MCP local + CLI interactivo para consultar bases de datos (Postgres, MySQL, SQL Server, MongoDB, Redis) sin que el agente conozca las credenciales."
+version = "0.1.5"
+description = "Local MCP server + interactive CLI to query PostgreSQL, MySQL, SQL Server, MongoDB and Redis without the agent ever knowing your credentials."
 readme = "README.md"
 authors = [
     { name = "xsismadn3ss", email = "2477carlos.artiga@gmail.com" }
