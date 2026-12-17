@@ -1,5 +1,11 @@
 # mcp-dbclient
 
+[![PyPI](https://img.shields.io/pypi/v/mcp-dbclient)](https://pypi.org/project/mcp-dbclient/)
+[![Python](https://img.shields.io/pypi/pyversions/mcp-dbclient)](https://pypi.org/project/mcp-dbclient/)
+
+Publicado en **PyPI**: https://pypi.org/project/mcp-dbclient/
+Código fuente: https://github.com/xsismadn3ss/mcp-dbclient
+
 Servidor **MCP local** + CLI interactivo para que un agente (OpenCode u otros arneses) consulte
 bases de datos configuradas por ti **sin conocer jamás el usuario ni la contraseña**.
 
