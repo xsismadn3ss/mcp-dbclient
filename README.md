@@ -1,85 +1,86 @@
 # mcp-dbclient
 
 [![PyPI](https://img.shields.io/pypi/v/mcp-dbclient?cacheSeconds=3600)](https://pypi.org/project/mcp-dbclient/)
+[![Downloads](https://pepy.tech/badge/mcp-dbclient)](https://pepy.tech/projects/mcp-dbclient)
 
-Publicado en **PyPI**: https://pypi.org/project/mcp-dbclient/
-Código fuente: https://github.com/xsismadn3ss/mcp-dbclient
+Published on **PyPI**: https://pypi.org/project/mcp-dbclient/
+Source code: https://github.com/xsismadn3ss/mcp-dbclient
 
-Servidor **MCP local** + CLI interactivo para que un agente (OpenCode u otros arneses) consulte
-bases de datos configuradas por ti **sin conocer jamás el usuario ni la contraseña**.
+A **local MCP server** + interactive CLI that lets an agent (OpenCode and other harnesses) query
+databases you have configured **without ever knowing your username or password**.
 
-Tú configuras las credenciales una vez por terminal (`dbclient add`). El agente solo ve
-**alias + tipo de motor** (`"db pruebas"`, `postgres`, …) y ejecuta consultas a través de las
-tools del MCP. Las credenciales viven cifradas en tu máquina, en SQLite.
+You configure credentials once in your terminal (`dbclient add`). The agent only ever sees an
+**alias + engine type** (`"test db"`, `postgres`, …) and runs queries through the MCP tools.
+Credentials live encrypted on your machine, in SQLite.
 
-Soporta **PostgreSQL, MySQL, SQL Server, MongoDB y Redis**, en **Windows y Linux**.
+Supports **PostgreSQL, MySQL, SQL Server, MongoDB and Redis**, on **Windows and Linux**.
 
-## Instalación
+## Installation
 
-**Requisito:** tener [uv](https://docs.astral.sh/uv/getting-started/installation/) instalado
-(es un ejecutable único; también instala y administra Python ≥ 3.11 por ti). Tienes dos formas
-de usar `mcp-dbclient`:
+**Requirement:** have [uv](https://docs.astral.sh/uv/getting-started/installation/) installed
+(a single executable; it also installs and manages Python ≥ 3.11 for you). There are two ways
+to use `mcp-dbclient`:
 
-### A) Sin instalar nada: `uvx` bajo demanda (recomendado para MCP)
+### A) Nothing to install: on-demand `uvx` (recommended for MCP)
 
-`uvx` descarga el paquete en un entorno efímero y lo ejecuta sin instalación global — ideal
-para que OpenCode lo lance solo cuando tu sesión lo necesita (ver
-[Configurar el MCP en OpenCode](#configurar-el-mcp-en-opencode)). La primera vez descarga
-desde PyPI; después usa la caché de `uv`. El directorio de datos (conexiones y auditoría) es el
-mismo de siempre, así que tus configuraciones persisten entre sesiones.
+`uvx` downloads the package into an ephemeral environment and runs it without any global
+install — ideal so OpenCode launches it only when your session needs it (see
+[Configuring the MCP in OpenCode](#configuring-the-mcp-in-opencode)). The first run downloads
+from PyPI; afterwards it reuses uv's cache. The data directory (connections and audit log) is
+the same as always, so your configurations persist across sessions.
 
-Compruébalo en terminal:
+Try it in a terminal:
 
 ```bash
 uvx mcp-dbclient --help
 ```
 
-### B) Instalado como herramienta global
+### B) Installed as a global tool
 
 ```bash
-uv tool install mcp-dbclient   # deja `dbclient` y `mcp-dbclient` en tu PATH (o usa pipx)
+uv tool install mcp-dbclient   # puts `dbclient` and `mcp-dbclient` on your PATH (or use pipx)
 ```
 
-En modo desarrollo, desde el clon del repo:
+Development mode, from a clone of the repo:
 
 ```bash
 uv sync
 uv run dbclient --help
 ```
 
-### Requisito extra solo para SQL Server
+### Extra requirement, SQL Server only
 
-SQL Server usa el driver ODBC de Microsoft (el programa lo detecta solo; no eliges driver):
+SQL Server uses Microsoft's ODBC driver (the program detects it for you; you never pick a driver):
 
-- **Windows**: instala el *Microsoft ODBC Driver 18 for SQL Server* si no lo tienes.
-- **Linux**: instala `unixodbc` y el paquete `msodbcsql18` de Microsoft
-  (puede requerir agregar el repositorio de Microsoft a `apt`). Verifica con `odbcinst -q -d`.
+- **Windows**: install the *Microsoft ODBC Driver 18 for SQL Server* if you don't have it.
+- **Linux**: install `unixodbc` and Microsoft's `msodbcsql18` package
+  (you may need to add Microsoft's repo to `apt`). Verify with `odbcinst -q -d`.
 
-## Uso rápido
+## Quick usage
 
 ```bash
-dbclient add     # asistente: tipo de BD, alias y credenciales (con test de conexión y reintentos)
-dbclient list    # conexiones guardadas (alias, tipo, estado) — nunca credenciales
-dbclient list --test   # lo mismo, pero ping en vivo a cada servidor
-dbclient remove  # eliminar una conexión (pide confirmación)
+dbclient add     # wizard: database type, alias and credentials (with connection test and retries)
+dbclient list    # saved connections (alias, type, status) — never credentials
+dbclient list --test   # same, but live-pings every server
+dbclient remove  # remove a connection (asks for confirmation)
 
-dbclient mcp                          # servidor MCP por stdio (para OpenCode y otros arneses locales)
-dbclient mcp --transport http --port 8000   # servidor MCP por HTTP (streamable-http, solo local)
+dbclient mcp                          # MCP server over stdio (for OpenCode and other local harnesses)
+dbclient mcp --transport http --port 8000   # MCP server over HTTP (streamable-http, local only)
 ```
 
-En `add`, para los motores relacionales solo ingresas **host, puerto, usuario, contraseña, base**
-(el programa arma la URL internamente y codifica caracteres especiales). Para MongoDB y Redis
-pegas su cadena de conexión nativa (`mongodb://…`, `redis://…`).
+In `add`, for relational engines you only enter **host, port, username, password, database**
+(the program builds the URL internally and encodes special characters). For MongoDB and Redis
+you paste their native connection string (`mongodb://…`, `redis://…`).
 
-## Configurar el MCP en OpenCode
+## Configuring the MCP in OpenCode
 
-La forma recomendada es **`uvx`**: no instalas nada globalmente; OpenCode arranca el servidor
-solo mientras la sesión lo necesita, en un entorno efímero creado por `uv` (la primera vez
-descarga el paquete desde PyPI y luego reutiliza la caché; al cerrar la sesión también termina
-el proceso). Solo necesitas tener [uv](https://docs.astral.sh/uv/getting-started/installation/)
-instalado — sigue las instrucciones de esa página para tu sistema operativo.
+The recommended form is **`uvx`**: nothing is installed globally; OpenCode starts the server
+only while your session needs it, in an ephemeral environment created by `uv` (the first run
+downloads the package from PyPI and then reuses the cache; the process also ends when the
+session closes). You only need [uv](https://docs.astral.sh/uv/getting-started/installation/)
+installed — follow the instructions on that page for your operating system.
 
-En tu `opencode.json`:
+In your `opencode.json`:
 
 ```json
 {
@@ -93,9 +94,9 @@ En tu `opencode.json`:
 }
 ```
 
-### Alternativa: con la herramienta instalada
+### Alternative: with the tool installed
 
-Si hiciste la opción B (`uv tool install mcp-dbclient`), puedes apuntar directamente al binario:
+If you used option B (`uv tool install mcp-dbclient`), point straight at the binary:
 
 ```json
 {
@@ -109,7 +110,7 @@ Si hiciste la opción B (`uv tool install mcp-dbclient`), puedes apuntar directa
 }
 ```
 
-Por HTTP (levanta el server aparte con `dbclient mcp --transport http`):
+Over HTTP (start the server separately with `dbclient mcp --transport http`):
 
 ```json
 {
@@ -123,66 +124,65 @@ Por HTTP (levanta el server aparte con `dbclient mcp --transport http`):
 }
 ```
 
-## Tools que ve el agente
+## Tools the agent sees
 
-| Tool | Parámetros | Qué hace |
+| Tool | Parameters | What it does |
 |------|-----------|----------|
-| `list` | `check?: bool` | Lista alias, tipo y estado. Con `check=true` pingea en vivo. |
-| `query_options` | — | Formatos aceptados por motor, con ejemplos. |
-| `query` | `alias`, `text_query`, `max_rows?` | Ejecuta **una** consulta (lectura o escritura) y devuelve el resultado. |
-| `test_conn` | `alias` | Valida la conexión y devuelve su estado. |
+| `list` | `check?: bool` | Lists alias, type and status. With `check=true` it live-pings each connection. |
+| `query_options` | — | Accepted query formats per engine, with examples. |
+| `query` | `alias`, `text_query`, `max_rows?` | Runs **one** query (read or write) and returns the result. |
+| `test_conn` | `alias` | Validates the connection and returns its status. |
 
-Formatos de `query`:
+Query formats:
 
-- **Postgres / MySQL / SQL Server**: SQL en texto plano, una sola sentencia por llamada.
-- **Redis**: un comando por llamada, p. ej. `GET usuario:1`.
-- **MongoDB**: JSON como texto, p. ej.
-  `{"collection":"usuarios","operation":"find","filter":{"activo":true},"limit":50}`
-  (`insertOne`, `updateOne`, `deleteMany`, `aggregate`, etc. también soportados).
+- **Postgres / MySQL / SQL Server**: plain-text SQL, one statement per call.
+- **Redis**: one command per call, e.g. `GET user:1`.
+- **MongoDB**: JSON as text, e.g.
+  `{"collection":"users","operation":"find","filter":{"active":true},"limit":50}`
+  (`insertOne`, `updateOne`, `deleteMany`, `aggregate`, etc. are also supported).
 
-## Seguridad — qué garantiza y qué no
+## Security — what it guarantees and what it doesn't
 
-**Garantiza**
+**Guarantees**
 
-- El agente **nunca** recibe usuario, contraseña, host ni cadena de conexión: solo alias y tipo.
-- Las credenciales se guardan **cifradas (Fernet)** en SQLite; la llave maestra vive en el
-  **keyring del sistema operativo** (Credential Manager en Windows, Secret Service en Linux),
-  nunca junto a la base de datos. Sin keyring disponible se puede usar la variable
-  `DBCLIENT_MASTER_KEY`; si tampoco existe, el programa avisa explícitamente que guardará en
-  texto plano (modo degradado) en vez de hacerlo en silencio.
-- Los errores devueltos al agente pasan por un redactor que quita contraseñas/DSN.
-- Cada operación queda en una auditoría local (`audit.jsonl`): alias, tipo, operación y filas
-  afectadas — sin resultados ni secretos.
+- The agent **never** receives username, password, host or connection string: only alias and type.
+- Credentials are stored **encrypted (Fernet)** in SQLite; the master key lives in the
+  **operating system keyring** (Credential Manager on Windows, Secret Service on Linux),
+  never next to the database. With no keyring available you can use the
+  `DBCLIENT_MASTER_KEY` environment variable; if that is also unset, the program explicitly
+  warns that it will store credentials in plaintext (degraded mode) instead of doing so silently.
+- Errors returned to the agent pass through a redactor that strips passwords/DSNs.
+- Every operation lands in a local audit log (`audit.jsonl`): alias, type, operation and rows
+  affected — no results or secrets.
 
-**No garantiza**
+**Does not guarantee**
 
-- **El agente puede escribir**: por diseño MVP las queries de escritura están permitidas. Usa un
-  usuario de base de datos de **privilegio mínimo y dedicado** a esta herramienta; con un usuario
-  administrador, una consulta equivocada del agente puede borrar datos. La auditoría ayuda a
-  reconstruir qué pasó, no a impedirlo.
-- El modo HTTP no tiene autenticación y bindea `127.0.0.1` por defecto: no lo expongas a la red.
-- Si pierdes la llave maestra (keyring borrado / otra máquina), las conexiones cifradas no se
-  recuperan: hay que volver a darlas de alta con `dbclient add`.
+- **The agent can write**: by MVP design, write queries are allowed. Use a **least-privilege
+  database user dedicated** to this tool; with an admin user, a mistaken agent query can delete
+  data. The audit log helps reconstruct what happened, not prevent it.
+- HTTP mode has no authentication and binds `127.0.0.1` by default: do not expose it to the network.
+- If you lose the master key (keyring wiped / another machine), encrypted connections cannot be
+  recovered: re-create them with `dbclient add`.
 
-## Datos y configuración
+## Data and configuration
 
-| Sistema | Directorio de datos |
-|---------|---------------------|
-| Windows | `%LOCALAPPDATA%\mcp-dbclient\` |
+| System | Data directory |
+|--------|----------------|
+| Windows | `%LOCALAPPDATA%\mcp-dbclient\mcp-dbclient\` |
 | Linux | `~/.local/share/mcp-dbclient/` |
 
-Contiene `connections.db` (SQLite) y `audit.jsonl`. Puedes forzarlo con la variable
-`DBCLIENT_HOME` (útil en tests y entornos controlados).
+It contains `connections.db` (SQLite) and `audit.jsonl`. You can override it with the
+`DBCLIENT_HOME` environment variable (useful in tests and controlled environments).
 
-## Desarrollo
+## Development
 
 ```bash
 uv sync --all-groups
-uv run pytest -q            # unitarios + CLI + MCP (sin necesidad de BDs reales)
-docker compose up -d        # BDs locales de prueba para integración manual (ver docker-compose.yml)
-uv run dbclient mcp         # servidor en stdio
+uv run pytest -q            # unit + CLI + MCP tests (no real databases needed)
+docker compose up -d        # local test databases for manual integration (see docker-compose.yml)
+uv run dbclient mcp         # server over stdio
 ```
 
-Credenciales de Docker de prueba (`docker-compose.yml`): `testuser/testpass`, bases `testdb`;
-SQL Server `sa/Testpass1!`. Puertos locales `15432/13306/11433/17017/16379` para no chocar con
-instalaciones locales.
+Docker test credentials (`docker-compose.yml`): `testuser/testpass`, databases `testdb`;
+SQL Server `sa/Testpass1!`. Local ports `15432/13306/11433/17017/16379` to avoid clashing with
+local installations.
