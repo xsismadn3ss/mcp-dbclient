@@ -1,6 +1,6 @@
 # mcp-dbclient
 
-[![PyPI](https://img.shields.io/pypi/v/mcp-dbclient)](https://pypi.org/project/mcp-dbclient/)
+[![PyPI](https://img.shields.io/pypi/v/mcp-dbclient?cacheSeconds=3600)](https://pypi.org/project/mcp-dbclient/)
 
 Publicado en **PyPI**: https://pypi.org/project/mcp-dbclient/
 Código fuente: https://github.com/xsismadn3ss/mcp-dbclient
