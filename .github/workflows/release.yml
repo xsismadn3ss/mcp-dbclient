@@ -1,0 +1,39 @@
+name: Publish to PyPI
+
+# Publica en PyPI cuando se sube un tag de versión, p. ej.: git tag v0.1.0 && git push origin v0.1.0
+# Trusted Publishing: PyPI sin tokens, vía OIDC de GitHub Actions.
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+rc[0-9]+"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Construir distribuciones
+        run: uv build
+      - name: Smoke test del wheel
+        run: uv run --isolated --no-project --with dist/*.whl dbclient --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # requerido para Trusted Publishing
+    steps:
+      - uses: astral-sh/setup-uv@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Publicar en PyPI
+        run: uv publish
