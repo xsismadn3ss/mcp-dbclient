@@ -1,6 +1,6 @@
 [project]
 name = "mcp-dbclient"
-version = "0.1.7"
+version = "0.1.8"
 description = "Local MCP server + interactive CLI to query PostgreSQL, MySQL, SQL Server, MongoDB and Redis without the agent ever knowing your credentials."
 readme = "README.md"
 license = "MIT"
