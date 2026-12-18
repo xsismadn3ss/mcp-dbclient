@@ -76,6 +76,17 @@ def test_mongo_parse():
         parse_query('{"operation":"find"}')
 
 
+def test_mongo_auth_hint():
+    from pymongo.errors import OperationFailure
+
+    from mcp_dbclient.drivers.mongodb import _auth_hint_message
+
+    msg = _auth_hint_message(OperationFailure("Authentication failed.", 18), "dsn")
+    assert "authSource=admin" in msg
+    other = _auth_hint_message(OperationFailure("some other error", 123), "dsn")
+    assert "authSource" not in other
+
+
 def test_redis_parse():
     assert parse_command("SET k 'a b'") == ["SET", "k", "a b"]
     with pytest.raises(DbClientError):
