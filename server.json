@@ -7,12 +7,12 @@
     "url": "https://github.com/xsismadn3ss/mcp-dbclient",
     "source": "github"
   },
-  "version": "0.1.8",
+  "version": "0.1.7",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "mcp-dbclient",
-      "version": "0.1.8",
+      "version": "0.1.7",
       "transport": {
         "type": "stdio"
       }
