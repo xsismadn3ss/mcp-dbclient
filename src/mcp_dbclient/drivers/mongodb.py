@@ -7,9 +7,8 @@ import json
 from typing import Any
 
 from pymongo import AsyncMongoClient
-from pymongo.errors import OperationFailure
 
-from ..models import DbClientError, QueryResult, TestResult, normalize, redact
+from ..models import DbClientError, QueryResult, TestResult, normalize
 from .base import sanitize_error, timed_test
 
 TIMEOUT_MS = 10_000
@@ -47,18 +46,6 @@ def _client(dsn: str) -> AsyncMongoClient:
     return AsyncMongoClient(dsn, serverSelectionTimeoutMS=TIMEOUT_MS)
 
 
-def _auth_hint_message(exc: BaseException, dsn: str) -> str:
-    """Sanitized message; for code 18 adds the common authSource hint."""
-    message = redact(str(exc) or type(exc).__name__, dsn)
-    if isinstance(exc, OperationFailure) and exc.code == 18:
-        message += (
-            " (hint: MongoDB authenticates against the database in the DSN path by default; "
-            "if this user was created in the 'admin' database, append '?authSource=admin' "
-            "to the connection string)"
-        )
-    return message
-
-
 async def _close(client: AsyncMongoClient) -> None:
     result = client.close()
     if inspect.isawaitable(result):
@@ -80,10 +67,6 @@ class MongoDriver:
             client = _client(dsn)
             try:
                 await client.admin.command("ping")
-            except OperationFailure as exc:
-                if exc.code == 18:
-                    raise DbClientError(_auth_hint_message(exc, dsn), kind="auth") from exc
-                raise
             finally:
                 await _close(client)
 
@@ -157,10 +140,6 @@ class MongoDriver:
             return QueryResult(value={"deleted": res.deleted_count}, rowcount=res.deleted_count)
         except DbClientError:
             raise
-        except OperationFailure as exc:
-            if exc.code == 18:
-                raise DbClientError(_auth_hint_message(exc, dsn), kind="auth") from exc
-            raise sanitize_error(exc, dsn) from exc
         except Exception as exc:
             raise sanitize_error(exc, dsn) from exc
         finally:
