@@ -1,4 +1,4 @@
-"""MCP server (FastMCP): list / query_options / query / test_conn tools.
+"""MCP server (MCPServer, formerly FastMCP): list / query_options / query / test_conn tools.
 
 The agent only ever sees alias, type and status. Never credentials, hosts or DSNs.
 Logic lives in internal functions (_*-tool) so it can be tested without a transport.
@@ -10,7 +10,7 @@ import asyncio
 import sys
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from . import audit, security
 from .drivers import get_driver
@@ -18,7 +18,7 @@ from .drivers.base import first_word, sanitize_error
 from .models import DbClientError, DbType
 from .storage import get_storage
 
-mcp = FastMCP("mcp-dbclient")
+mcp = MCPServer("mcp-dbclient")
 
 MAX_ROWS_HARD_LIMIT = 1000
 
@@ -190,9 +190,7 @@ def run_server(transport: str = "stdio", host: str = "127.0.0.1", port: int = 80
     if transport == "http":
         print(f"[mcp-dbclient] listening on http://{host}:{port} (streamable-http, "
               "no authentication: use locally only)", file=sys.stderr)
-        mcp.settings.host = host
-        mcp.settings.port = port
-        mcp.run(transport="streamable-http")
+        mcp.run(transport="streamable-http", host=host, port=port)
     else:
         print("[mcp-dbclient] stdio transport ready", file=sys.stderr)
         mcp.run(transport="stdio")
