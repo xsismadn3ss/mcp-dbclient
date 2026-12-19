@@ -3,6 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/mcp-dbclient?cacheSeconds=3600)](https://pypi.org/project/mcp-dbclient/)
 [![Downloads](https://pepy.tech/badge/mcp-dbclient)](https://pepy.tech/projects/mcp-dbclient)
 [![Glama](https://glama.ai/mcp/servers/xsismadn3ss/mcp-dbclient/badges/score.svg)](https://glama.ai/mcp/servers/xsismadn3ss/mcp-dbclient)
+[![Dbclient MCP server](https://mcprush.com/badge/dbclient-mcp/card.svg)](https://mcprush.com/to/dbclient-mcp?ref=badge)
 
 <!-- mcp-name: io.github.xsismadn3ss/mcp-dbclient -->
 
