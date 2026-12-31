@@ -4,6 +4,8 @@
 [![Downloads](https://pepy.tech/badge/mcp-dbclient)](https://pepy.tech/projects/mcp-dbclient)
 [![Glama](https://glama.ai/mcp/servers/xsismadn3ss/mcp-dbclient/badges/score.svg)](https://glama.ai/mcp/servers/xsismadn3ss/mcp-dbclient)
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/xsismadn3ss/mcp-dbclient)](https://m8ven.ai/mcp/xsismadn3ss/mcp-dbclient?s=readme)
+
 
 [![Dbclient MCP server](https://mcprush.com/badge/dbclient-mcp/card.svg)](https://mcprush.com/to/dbclient-mcp?ref=badge)
 
