@@ -87,6 +87,83 @@ def test_mongo_auth_hint():
     assert "authSource" not in other
 
 
+class _FakeMongoCursor:
+    def __init__(self, docs):
+        self._docs = docs
+        self._limit = None
+
+    def limit(self, n):
+        self._limit = n
+        return self
+
+    def sort(self, spec):
+        return self
+
+    def __aiter__(self):
+        docs = self._docs[: self._limit] if self._limit is not None else self._docs
+
+        async def gen():
+            for doc in docs:
+                yield doc
+
+        return gen()
+
+
+def _fake_mongo_client(monkeypatch, docs):
+    from mcp_dbclient.drivers import mongodb
+
+    class Coll:
+        def find(self, filter_, projection=None):
+            return _FakeMongoCursor(docs)
+
+    class DB:
+        def __getitem__(self, name):
+            return Coll()
+
+    class Client:
+        def get_default_database(self):
+            return DB()
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(mongodb, "_client", lambda dsn: Client())
+    return mongodb.MongoDriver()
+
+
+def test_mongo_find_respects_limit(monkeypatch):
+    driver = _fake_mongo_client(monkeypatch, [{"_id": i} for i in range(10)])
+    query = '{"collection":"users","operation":"find","filter":{},"limit":2}'
+    result = asyncio.run(driver.execute_query("mongodb://h/db", query, max_rows=100))
+    assert result.rows == [{"_id": 0}, {"_id": 1}]
+    assert result.truncated is True
+
+
+def test_mongo_find_respects_max_rows_over_limit(monkeypatch):
+    driver = _fake_mongo_client(monkeypatch, [{"_id": i} for i in range(10)])
+    query = '{"collection":"users","operation":"find","filter":{},"limit":50}'
+    result = asyncio.run(driver.execute_query("mongodb://h/db", query, max_rows=3))
+    assert result.rows == [{"_id": 0}, {"_id": 1}, {"_id": 2}]
+    assert result.truncated is True
+
+
+def test_mongo_find_not_truncated_when_all_fit(monkeypatch):
+    driver = _fake_mongo_client(monkeypatch, [{"_id": 0}, {"_id": 1}])
+    query = '{"collection":"users","operation":"find","filter":{},"limit":2}'
+    result = asyncio.run(driver.execute_query("mongodb://h/db", query, max_rows=100))
+    assert result.rows == [{"_id": 0}, {"_id": 1}]
+    assert result.truncated is False
+
+
+def test_mongo_find_rejects_invalid_limit(monkeypatch):
+    driver = _fake_mongo_client(monkeypatch, [{"_id": 0}])
+    for bad in ('"abc"', "-1"):
+        query = '{"collection":"users","operation":"find","filter":{},"limit":%s}' % bad
+        with pytest.raises(DbClientError) as excinfo:
+            asyncio.run(driver.execute_query("mongodb://h/db", query, max_rows=100))
+        assert excinfo.value.kind == "validation"
+
+
 def test_redis_parse():
     assert parse_command("SET k 'a b'") == ["SET", "k", "a b"]
     with pytest.raises(DbClientError):

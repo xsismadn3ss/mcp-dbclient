@@ -103,15 +103,23 @@ class MongoDriver:
             coll = db[spec["collection"]]
             operation = spec["operation"]
             filter_ = spec.get("filter") or {}
-            limit = int(spec.get("limit") or _DEFAULT_LIMIT)
+            try:
+                limit = int(spec.get("limit") or _DEFAULT_LIMIT)
+            except (TypeError, ValueError):
+                raise DbClientError('"limit" must be a positive integer.', kind="validation") from None
+            if limit < 1:
+                raise DbClientError('"limit" must be a positive integer.', kind="validation")
 
             if operation == "find":
                 cursor = coll.find(filter_, spec.get("projection"))
                 if spec.get("sort"):
                     cursor = cursor.sort(spec["sort"])
-                docs = await _collect(cursor.limit(limit + 1), max_rows)
-                truncated = len(docs) > max_rows
-                rows = [normalize(d) for d in docs[:max_rows]]
+                # Fetch one extra document to detect truncation, but never
+                # return more than the requested limit (or max_rows).
+                effective = min(limit, max_rows)
+                docs = await _collect(cursor.limit(effective + 1), effective)
+                truncated = len(docs) > effective
+                rows = [normalize(d) for d in docs[:effective]]
                 return QueryResult(rows=rows, truncated=truncated)
             if operation == "count":
                 count = await coll.count_documents(filter_)
